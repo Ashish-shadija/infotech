@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/AppError';
-import { sendError } from '../utils/response';
 import { logger } from '../utils/logger';
 
 export const errorHandler = (
@@ -10,20 +9,35 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction,
 ): void => {
-  // Zod validation errors
+  // Zod validation errors — return field-level error map
   if (err instanceof ZodError) {
-    const messages = err.errors.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ');
-    sendError(res, messages, 'VALIDATION_ERROR', 422);
+    const fieldErrors: Record<string, string> = {};
+    const issues = err.issues || (err as unknown as { errors: typeof err.issues }).errors || [];
+    for (const e of issues) {
+      const field = e.path.join('.') || 'root';
+      fieldErrors[field] = e.message;
+    }
+    res.status(400).json({
+      error: {
+        message: 'Validation failed',
+        code: 'VALIDATION_ERROR',
+        fields: fieldErrors,
+      },
+    });
     return;
   }
 
   // Application-level errors
   if (err instanceof AppError) {
-    sendError(res, err.message, err.code, err.statusCode);
+    res.status(err.statusCode).json({
+      error: { message: err.message, code: err.code },
+    });
     return;
   }
 
   // Unknown errors
   logger.error('Unhandled error:', err);
-  sendError(res, 'An unexpected error occurred', 'INTERNAL_ERROR', 500);
+  res.status(500).json({
+    error: { message: 'An unexpected error occurred', code: 'INTERNAL_ERROR' },
+  });
 };

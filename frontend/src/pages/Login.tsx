@@ -1,43 +1,53 @@
-import { useState, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../lib/AuthContext';
 import './Login.css';
 
 type DemoRole = 'Admin' | 'Sales' | 'Warehouse' | 'Accounts';
 
-const DEMO_ROLES: { role: DemoRole; email: string; color: string }[] = [
-  { role: 'Admin', email: 'admin@erp.local', color: '#4f46e5' },
-  { role: 'Sales', email: 'sales@erp.local', color: '#10b981' },
-  { role: 'Warehouse', email: 'warehouse@erp.local', color: '#f59e0b' },
-  { role: 'Accounts', email: 'accounts@erp.local', color: '#ef4444' },
+const DEMO_ROLES: { role: DemoRole; email: string; color: string; desc: string }[] = [
+  { role: 'Admin',     email: 'admin@erp.local',     color: '#4f46e5', desc: 'Full access'        },
+  { role: 'Sales',     email: 'sales@erp.local',     color: '#10b981', desc: 'CRM & Challans'      },
+  { role: 'Warehouse', email: 'warehouse@erp.local',  color: '#f59e0b', desc: 'Stock & Products'    },
+  { role: 'Accounts',  email: 'accounts@erp.local',   color: '#ef4444', desc: 'Read-only reporting' },
 ];
 
 export default function LoginPage() {
-  const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const navigate    = useNavigate();
+  const location    = useLocation();
+  const { login }   = useAuth();
+
+  const [email,     setEmail]     = useState('');
+  const [password,  setPassword]  = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error,     setError]     = useState('');
+
+  // Redirect back to original destination after login
+  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!email.trim() || !password) {
+      setError('Please enter your email and password.');
+      return;
+    }
     setError('');
     setIsLoading(true);
 
     try {
-      // TODO: Replace with real auth API call in Task 2
-      await new Promise((r) => setTimeout(r, 800)); // simulate network
-      if (!email || !password) throw new Error('Please enter email and password');
-      navigate('/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      await login(email.trim(), password);
+      navigate(from, { replace: true });
+    } catch (err: unknown) {
+      const apiErr = err as { message?: string };
+      setError(apiErr?.message || 'Invalid email or password. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const fillDemo = (email: string) => {
-    setEmail(email);
-    setPassword('demo-password');
+  const fillDemo = (demoEmail: string) => {
+    setEmail(demoEmail);
+    setPassword('demo1234');
     setError('');
   };
 
@@ -88,13 +98,15 @@ export default function LoginPage() {
             <p>Sign in to your workspace to continue</p>
           </div>
 
-          {error && <div className="alert alert-error" style={{ marginBottom: 20 }}>{error}</div>}
+          {error && (
+            <div className="alert alert-error" style={{ marginBottom: 20 }} id="login-error">
+              {error}
+            </div>
+          )}
 
-          <form className="login-form" onSubmit={handleSubmit} noValidate>
+          <form className="login-form" onSubmit={handleSubmit} noValidate id="login-form">
             <div className="form-group">
-              <label className="form-label" htmlFor="email">
-                Email address
-              </label>
+              <label className="form-label" htmlFor="email">Email address</label>
               <input
                 id="email"
                 type="email"
@@ -103,14 +115,12 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
-                required
+                autoFocus
               />
             </div>
 
             <div className="form-group">
-              <label className="form-label" htmlFor="password">
-                Password
-              </label>
+              <label className="form-label" htmlFor="password">Password</label>
               <input
                 id="password"
                 type="password"
@@ -119,13 +129,13 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                required
               />
               <div className="form-forgot">Forgot password?</div>
             </div>
 
             <button
               type="submit"
+              id="login-submit-btn"
               className="btn btn-primary login-btn"
               disabled={isLoading}
             >
@@ -136,14 +146,17 @@ export default function LoginPage() {
           <div className="login-divider">Quick demo access</div>
 
           <div className="login-demo-roles">
-            {DEMO_ROLES.map(({ role, email }) => (
+            {DEMO_ROLES.map(({ role, email: demoEmail, desc }) => (
               <button
                 key={role}
+                id={`demo-${role.toLowerCase()}`}
                 className="demo-role-btn"
-                onClick={() => fillDemo(email)}
+                onClick={() => fillDemo(demoEmail)}
                 type="button"
+                title={desc}
               >
-                Login as {role}
+                <span>{role}</span>
+                <span style={{ fontSize: 10, opacity: 0.7 }}>{desc}</span>
               </button>
             ))}
           </div>

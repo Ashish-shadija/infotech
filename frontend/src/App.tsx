@@ -1,53 +1,190 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './lib/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/Login';
 import DashboardPage from './pages/Dashboard';
+import CustomersPage from './pages/customers/CustomersPage';
+import CustomerDetailPage from './pages/customers/CustomerDetailPage';
+import './pages/Dashboard.css'; // shared sidebar/layout styles
+
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Redirect root to login */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* ── Public ──────────────────────────────────────────────── */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={<LoginPage />} />
 
-        {/* Auth */}
-        <Route path="/login" element={<LoginPage />} />
+          {/* ── Protected: Dashboard ────────────────────────────────── */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Protected (placeholder — guard will be added in Task 2) */}
-        <Route path="/dashboard" element={<DashboardPage />} />
+          {/* ── Protected: Customers (ADMIN + SALES full, others read) ─ */}
+          <Route
+            path="/customers"
+            element={
+              <ProtectedRoute>
+                <AppShell>
+                  <CustomersPage />
+                </AppShell>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/customers/:id"
+            element={
+              <ProtectedRoute>
+                <AppShell>
+                  <CustomerDetailPage />
+                </AppShell>
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Stubs for future routes */}
-        <Route path="/customers" element={<PlaceholderPage title="Customers" />} />
-        <Route path="/orders" element={<PlaceholderPage title="Orders" />} />
-        <Route path="/leads" element={<PlaceholderPage title="Leads" />} />
-        <Route path="/products" element={<PlaceholderPage title="Products" />} />
-        <Route path="/inventory" element={<PlaceholderPage title="Inventory" />} />
-        <Route path="/purchase-orders" element={<PlaceholderPage title="Purchase Orders" />} />
-        <Route path="/invoices" element={<PlaceholderPage title="Invoices" />} />
-        <Route path="/payments" element={<PlaceholderPage title="Payments" />} />
-        <Route path="/reports" element={<PlaceholderPage title="Reports" />} />
-        <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
-        <Route path="/users" element={<PlaceholderPage title="Users" />} />
+          {/* ── Stubs for future routes ──────────────────────────────── */}
+          {['/orders','/leads','/products','/inventory','/purchase-orders','/invoices','/payments','/reports','/settings','/users'].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <PlaceholderPage title={path.slice(1).replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())} />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
+          ))}
 
-        {/* 404 */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
-    </BrowserRouter>
+          {/* ── 404 ─────────────────────────────────────────────────── */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
-// Inline placeholder for unbuilt pages
+// ── App Shell (sidebar layout for inner pages) ────────────────────────────────
+// The Dashboard has its own built-in sidebar. For other pages, we reuse the
+// same sidebar structure. This keeps things DRY.
+import { useNavigate, NavLink } from 'react-router-dom';
+import { useAuth } from './lib/AuthContext';
+
+const NAV_ITEMS = [
+  { section: 'OVERVIEW', items: [{ icon: '📊', label: 'Dashboard', to: '/dashboard' }] },
+  {
+    section: 'SALES & CRM',
+    items: [
+      { icon: '👥', label: 'Customers',  to: '/customers' },
+      { icon: '📋', label: 'Orders',     to: '/orders',  badge: '' },
+      { icon: '🤝', label: 'Leads',      to: '/leads' },
+    ],
+  },
+  {
+    section: 'WAREHOUSE',
+    items: [
+      { icon: '📦', label: 'Products',        to: '/products' },
+      { icon: '🏭', label: 'Inventory',       to: '/inventory' },
+      { icon: '🚚', label: 'Purchase Orders', to: '/purchase-orders' },
+    ],
+  },
+  {
+    section: 'ACCOUNTS',
+    items: [
+      { icon: '🧾', label: 'Invoices',  to: '/invoices' },
+      { icon: '💳', label: 'Payments',  to: '/payments' },
+      { icon: '📈', label: 'Reports',   to: '/reports' },
+    ],
+  },
+  {
+    section: 'ADMIN',
+    items: [
+      { icon: '⚙️', label: 'Settings', to: '/settings' },
+      { icon: '👤', label: 'Users',    to: '/users' },
+    ],
+  },
+];
+
+function AppShell({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const displayName = user?.name || 'User';
+  const initials    = displayName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
+
+  const handleLogout = () => { logout(); navigate('/login'); };
+
+  return (
+    <div className="dashboard-layout">
+      {/* Sidebar */}
+      <aside className="sidebar">
+        <div className="sidebar-header">
+          <div className="sidebar-logo">
+            <div className="sidebar-logo-icon">🏭</div>
+            <div className="sidebar-logo-text">
+              ERP + CRM
+              <span>Operations Portal</span>
+            </div>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          {NAV_ITEMS.map((section) => (
+            <div key={section.section}>
+              <div className="sidebar-section-label">{section.section}</div>
+              {section.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => `sidebar-item${isActive ? ' active' : ''}`}
+                >
+                  <span className="sidebar-icon">{item.icon}</span>
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="sidebar-user" onClick={handleLogout} title="Click to logout" style={{ cursor: 'pointer' }}>
+            <div className="sidebar-avatar">{initials}</div>
+            <div className="sidebar-user-info">
+              <div className="sidebar-user-name">{displayName}</div>
+              <div className="sidebar-user-role">{user?.role} · Logout</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="main-content">
+        <main className="page-content" style={{ paddingTop: 24 }}>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// ── Placeholder ───────────────────────────────────────────────────────────────
 function PlaceholderPage({ title }: { title: string }) {
   return (
     <div style={{
-      height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      flexDirection: 'column', gap: 16, background: '#f8fafc'
+      display: 'flex', flexDirection: 'column', alignItems: 'center',
+      justifyContent: 'center', gap: 16, minHeight: 400,
     }}>
       <div style={{ fontSize: 48 }}>🚧</div>
-      <h2 style={{ fontSize: 24, fontWeight: 700, color: '#0f172a' }}>{title}</h2>
+      <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a' }}>{title}</h2>
       <p style={{ color: '#64748b', fontSize: 14 }}>This section is coming in a future task.</p>
-      <a href="/dashboard" style={{ color: '#4f46e5', fontSize: 14, fontWeight: 500 }}>
-        ← Back to Dashboard
-      </a>
     </div>
   );
 }

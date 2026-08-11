@@ -1,6 +1,7 @@
-import { useState } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
+import { useAuth } from '../lib/AuthContext';
 import './Dashboard.css';
+
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface StatCard {
@@ -89,12 +90,21 @@ const NAV_ITEMS = [
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [user] = useState({ name: 'Admin User', role: 'Admin', initials: 'AU' });
+  const { user: authUser, logout } = useAuth();
+
+  const user = {
+    name:     authUser?.name     || 'Guest',
+    role:     authUser?.role     || 'GUEST',
+    initials: authUser?.name
+      ? authUser.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
+      : 'G',
+  };
 
   const handleLogout = () => {
-    localStorage.removeItem('auth_token');
+    logout();
     navigate('/login');
   };
+
 
   return (
     <div className="dashboard-layout">

@@ -6,6 +6,8 @@ import morgan from 'morgan';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
 import { healthRouter } from './routes/health.routes';
+import { authRouter } from './routes/auth.routes';
+import { customersRouter } from './routes/customer.routes';
 
 const app: Application = express();
 
@@ -25,8 +27,8 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/health', healthRouter);
-// Future: app.use('/api/v1/auth', authRouter);
-// Future: app.use('/api/v1/customers', customersRouter);
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/customers', customersRouter);
 
 // ── Error Handling ────────────────────────────────────────────────────────────
 app.use(notFound);

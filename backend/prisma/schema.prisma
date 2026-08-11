@@ -1,5 +1,4 @@
 // Prisma Schema — Mini ERP + CRM Portal
-// DB connection is configured via prisma.config.ts + @prisma/adapter-pg (Prisma 7)
 
 generator client {
   provider = "prisma-client-js"
@@ -7,8 +6,95 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
-// ── Models will be added starting from Task 2 ────────────────────────────────
-// Planned: User, Customer, Contact, Product, Warehouse, Order, OrderItem,
-//          PurchaseOrder, Invoice, Payment, AuditLog
+// ── Enums ─────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  SALES
+  WAREHOUSE
+  ACCOUNTS
+}
+
+enum CustomerType {
+  RETAILER
+  WHOLESALER
+  DISTRIBUTOR
+  MANUFACTURER
+  OTHER
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  PROSPECT
+  BLOCKED
+}
+
+// ── Models ────────────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         UserRole  @default(SALES)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  assignedCustomers Customer[]         @relation("AssignedTo")
+  followUps         CustomerFollowUp[]
+
+  @@map("users")
+}
+
+model Customer {
+  id           String         @id @default(cuid())
+  name         String
+  businessName String?
+  mobile       String
+  email        String?
+  gstNumber    String?
+  customerType CustomerType   @default(RETAILER)
+  status       CustomerStatus @default(ACTIVE)
+  creditLimit  Decimal        @default(0) @db.Decimal(12, 2)
+
+  // Address
+  address      String?
+  city         String?
+  state        String?
+  pincode      String?
+
+  // CRM
+  followUpDate DateTime?
+  notes        String?
+
+  // Relations
+  assignedToId String?
+  assignedTo   User?          @relation("AssignedTo", fields: [assignedToId], references: [id])
+
+  followUps    CustomerFollowUp[]
+
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@map("customers")
+}
+
+model CustomerFollowUp {
+  id           String    @id @default(cuid())
+  customerId   String
+  userId       String
+  note         String
+  followUpDate DateTime?
+  createdAt    DateTime  @default(now())
+
+  customer     Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id])
+
+  @@map("customer_follow_ups")
+}
