@@ -1,0 +1,14 @@
+// Prisma Schema — Mini ERP + CRM Portal
+// DB connection is configured via prisma.config.ts + @prisma/adapter-pg (Prisma 7)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Models will be added starting from Task 2 ────────────────────────────────
+// Planned: User, Customer, Contact, Product, Warehouse, Order, OrderItem,
+//          PurchaseOrder, Invoice, Payment, AuditLog
