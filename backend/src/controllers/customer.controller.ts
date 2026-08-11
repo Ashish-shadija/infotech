@@ -5,6 +5,7 @@ import {
   updateCustomerSchema,
   addFollowUpSchema,
   listCustomersSchema,
+  listFollowUpsSchema,
 } from '../validators/customer.validator';
 import { sendSuccess, sendPaginated } from '../utils/response';
 
@@ -69,8 +70,9 @@ export const addFollowUp = async (req: Request, res: Response, next: NextFunctio
 export const listFollowUps = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const customerId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const followUps = await customerService.listFollowUps(customerId);
-    sendSuccess(res, followUps);
+    const params = listFollowUpsSchema.parse(req.query);
+    const { data, total } = await customerService.listFollowUps(customerId, params);
+    sendPaginated(res, data, { page: params.page, pageSize: params.pageSize, total });
   } catch (err) {
     next(err);
   }

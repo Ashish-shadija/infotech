@@ -4,6 +4,7 @@ import {
   UpdateCustomerInput,
   AddFollowUpInput,
   ListCustomersInput,
+  ListFollowUpsInput,
 } from '../validators/customer.validator';
 import { AppError } from '../utils/AppError';
 
@@ -51,12 +52,12 @@ export const customerService = {
     );
   },
 
-  async listFollowUps(customerId: string) {
+  async listFollowUps(customerId: string, params: ListFollowUpsInput) {
     const existing = await customerRepository.findById(customerId);
     if (!existing) {
       throw AppError.notFound(`Customer with id '${customerId}' not found`, 'CUSTOMER_NOT_FOUND');
     }
 
-    return customerRepository.listFollowUps(customerId);
+    return customerRepository.listFollowUps(customerId, params);
   },
 };

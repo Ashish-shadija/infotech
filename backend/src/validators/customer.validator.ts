@@ -43,6 +43,11 @@ export const addFollowUpSchema = z.object({
   followUpDate: z.coerce.date().optional().nullable(),
 });
 
+export const listFollowUpsSchema = z.object({
+  page:     z.coerce.number().int().min(1).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
 // ── List Customers (query params) ─────────────────────────────────────────────
 export const listCustomersSchema = z.object({
   page:         z.coerce.number().int().min(1).optional().default(1),
@@ -57,3 +62,4 @@ export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;
 export type AddFollowUpInput    = z.infer<typeof addFollowUpSchema>;
 export type ListCustomersInput  = z.infer<typeof listCustomersSchema>;
+export type ListFollowUpsInput  = z.infer<typeof listFollowUpsSchema>;

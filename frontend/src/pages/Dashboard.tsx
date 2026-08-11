@@ -1,5 +1,5 @@
 import { useNavigate, NavLink } from 'react-router-dom';
-import { useAuth } from '../lib/AuthContext';
+import { useAuth, type UserRole } from '../lib/AuthContext';
 import './Dashboard.css';
 
 
@@ -87,6 +87,21 @@ const NAV_ITEMS = [
   },
 ];
 
+const NAVIGATION_ACCESS: Record<string, UserRole[]> = {
+  '/dashboard': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
+  '/customers': ['ADMIN', 'SALES'],
+  '/orders': ['ADMIN', 'SALES'],
+  '/leads': ['ADMIN', 'SALES'],
+  '/products': ['ADMIN', 'WAREHOUSE'],
+  '/inventory': ['ADMIN', 'WAREHOUSE'],
+  '/purchase-orders': ['ADMIN', 'WAREHOUSE'],
+  '/invoices': ['ADMIN', 'ACCOUNTS'],
+  '/payments': ['ADMIN', 'ACCOUNTS'],
+  '/reports': ['ADMIN', 'ACCOUNTS'],
+  '/settings': ['ADMIN'],
+  '/users': ['ADMIN'],
+};
+
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -121,10 +136,14 @@ export default function DashboardPage() {
         </div>
 
         <nav className="sidebar-nav">
-          {NAV_ITEMS.map((section) => (
-            <div key={section.section}>
+          {NAV_ITEMS.map((section) => {
+            const visibleItems = section.items.filter((item) =>
+              NAVIGATION_ACCESS[item.to]?.includes(authUser?.role ?? 'ADMIN'),
+            );
+            if (!visibleItems.length) return null;
+            return <div key={section.section}>
               <div className="sidebar-section-label">{section.section}</div>
-              {section.items.map((item) => (
+              {visibleItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -139,8 +158,8 @@ export default function DashboardPage() {
                   )}
                 </NavLink>
               ))}
-            </div>
-          ))}
+            </div>;
+          })}
         </nav>
 
         <div className="sidebar-footer">

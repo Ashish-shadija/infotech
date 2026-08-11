@@ -34,7 +34,7 @@ function App() {
           <Route
             path="/customers"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute roles={['ADMIN', 'SALES']}>
                 <AppShell>
                   <CustomersPage />
                 </AppShell>
@@ -44,7 +44,7 @@ function App() {
           <Route
             path="/customers/:id"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute roles={['ADMIN', 'SALES']}>
                 <AppShell>
                   <CustomerDetailPage />
                 </AppShell>
@@ -56,7 +56,7 @@ function App() {
           <Route
             path="/challans"
             element={
-              <ProtectedRoute roles={['ADMIN', 'SALES', 'ACCOUNTS']}>
+              <ProtectedRoute roles={['ADMIN', 'SALES']}>
                 <AppShell>
                   <ChallanListPage />
                 </AppShell>
@@ -76,7 +76,7 @@ function App() {
           <Route
             path="/challans/:id"
             element={
-              <ProtectedRoute roles={['ADMIN', 'SALES', 'ACCOUNTS']}>
+              <ProtectedRoute roles={['ADMIN', 'SALES']}>
                 <AppShell>
                   <ChallanDetailPage />
                 </AppShell>
@@ -88,7 +88,7 @@ function App() {
           <Route
             path="/products"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute roles={['ADMIN', 'WAREHOUSE']}>
                 <AppShell>
                   <ProductsPage />
                 </AppShell>
@@ -102,7 +102,15 @@ function App() {
               key={path}
               path={path}
               element={
-                <ProtectedRoute>
+              <ProtectedRoute roles={
+                path === '/orders' || path === '/leads'
+                  ? ['ADMIN', 'SALES']
+                  : path === '/inventory' || path === '/purchase-orders'
+                    ? ['ADMIN', 'WAREHOUSE']
+                    : path === '/invoices' || path === '/payments' || path === '/reports'
+                      ? ['ADMIN', 'ACCOUNTS']
+                      : ['ADMIN']
+              }>
                   <AppShell>
                     <PlaceholderPage title={path.slice(1).replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())} />
                   </AppShell>
@@ -112,7 +120,7 @@ function App() {
           ))}
 
           {/* ── 404 ─────────────────────────────────────────────────── */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
@@ -121,7 +129,7 @@ function App() {
 
 // ── App Shell (sidebar layout for inner pages) ────────────────────────────────
 import { useNavigate, NavLink } from 'react-router-dom';
-import { useAuth } from './lib/AuthContext';
+import { useAuth, type UserRole } from './lib/AuthContext';
 
 const NAV_ITEMS = [
   { section: 'OVERVIEW', items: [{ icon: '📊', label: 'Dashboard', to: '/dashboard' }] },
@@ -158,6 +166,21 @@ const NAV_ITEMS = [
   },
 ];
 
+const NAVIGATION_ACCESS: Record<string, UserRole[]> = {
+  '/dashboard': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
+  '/customers': ['ADMIN', 'SALES'],
+  '/challans': ['ADMIN', 'SALES'],
+  '/leads': ['ADMIN', 'SALES'],
+  '/products': ['ADMIN', 'WAREHOUSE'],
+  '/inventory': ['ADMIN', 'WAREHOUSE'],
+  '/purchase-orders': ['ADMIN', 'WAREHOUSE'],
+  '/invoices': ['ADMIN', 'ACCOUNTS'],
+  '/payments': ['ADMIN', 'ACCOUNTS'],
+  '/reports': ['ADMIN', 'ACCOUNTS'],
+  '/settings': ['ADMIN'],
+  '/users': ['ADMIN'],
+};
+
 function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -182,10 +205,14 @@ function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="sidebar-nav">
-          {NAV_ITEMS.map((section) => (
-            <div key={section.section}>
+          {NAV_ITEMS.map((section) => {
+            const visibleItems = section.items.filter((item) =>
+              user && NAVIGATION_ACCESS[item.to]?.includes(user.role),
+            );
+            if (!visibleItems.length) return null;
+            return <div key={section.section}>
               <div className="sidebar-section-label">{section.section}</div>
-              {section.items.map((item) => (
+              {visibleItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -195,8 +222,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   {item.label}
                 </NavLink>
               ))}
-            </div>
-          ))}
+            </div>;
+          })}
         </nav>
 
         <div className="sidebar-footer">
@@ -230,6 +257,19 @@ function PlaceholderPage({ title }: { title: string }) {
       <div style={{ fontSize: 48 }}>🚧</div>
       <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a' }}>{title}</h2>
       <p style={{ color: '#64748b', fontSize: 14 }}>This section is coming in a future task.</p>
+    </div>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <div style={{
+      minHeight: '100vh', display: 'flex', flexDirection: 'column',
+      alignItems: 'center', justifyContent: 'center', gap: 12, background: '#f8fafc',
+    }}>
+      <h1 style={{ margin: 0, fontSize: 32, color: '#0f172a' }}>Page not found</h1>
+      <p style={{ margin: 0, color: '#64748b' }}>The page you requested does not exist.</p>
+      <a href="/dashboard" style={{ color: '#4f46e5', fontWeight: 600 }}>Back to dashboard</a>
     </div>
   );
 }

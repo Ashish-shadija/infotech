@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { CreateCustomerInput, UpdateCustomerInput, ListCustomersInput } from '../validators/customer.validator';
+import { CreateCustomerInput, UpdateCustomerInput, ListCustomersInput, ListFollowUpsInput } from '../validators/customer.validator';
 import { Prisma } from '@prisma/client';
 
 // ── Selectors ─────────────────────────────────────────────────────────────────
@@ -162,17 +162,24 @@ export const customerRepository = {
     return followUp;
   },
 
-  async listFollowUps(customerId: string) {
-    return prisma.customerFollowUp.findMany({
-      where: { customerId },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        note: true,
-        followUpDate: true,
-        createdAt: true,
-        user: { select: { id: true, name: true, role: true } },
-      },
-    });
+  async listFollowUps(customerId: string, params: ListFollowUpsInput) {
+    const where = { customerId };
+    const [data, total] = await Promise.all([
+      prisma.customerFollowUp.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (params.page - 1) * params.pageSize,
+        take: params.pageSize,
+        select: {
+          id: true,
+          note: true,
+          followUpDate: true,
+          createdAt: true,
+          user: { select: { id: true, name: true, role: true } },
+        },
+      }),
+      prisma.customerFollowUp.count({ where }),
+    ]);
+    return { data, total };
   },
 };

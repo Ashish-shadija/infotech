@@ -16,7 +16,7 @@ interface AuthContextValue {
   user:     AuthUser | null;
   token:    string | null;
   isLoading: boolean;
-  login:    (email: string, password: string) => Promise<void>;
+  login:    (email: string, password: string) => Promise<AuthUser>;
   logout:   () => void;
   isAuthenticated: boolean;
 }
@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
     const res = await apiClient.post<{
       data: { token: string; user: AuthUser };
     }>('/api/v1/auth/login', { email, password });
@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('auth_user', JSON.stringify(newUser));
     setToken(newToken);
     setUser(newUser);
+    return newUser;
   }, []);
 
   const logout = useCallback(() => {

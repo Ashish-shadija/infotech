@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import './Login.css';
 
 type DemoRole = 'Admin' | 'Sales' | 'Warehouse' | 'Accounts';
+
+const ROLE_HOME = {
+  ADMIN: '/dashboard',
+  SALES: '/challans',
+  WAREHOUSE: '/products',
+  ACCOUNTS: '/reports',
+} as const;
 
 const DEMO_ROLES: { role: DemoRole; email: string; color: string; desc: string }[] = [
   { role: 'Admin',     email: 'admin@erp.local',     color: '#4f46e5', desc: 'Full access'        },
@@ -14,16 +21,12 @@ const DEMO_ROLES: { role: DemoRole; email: string; color: string; desc: string }
 
 export default function LoginPage() {
   const navigate    = useNavigate();
-  const location    = useLocation();
   const { login }   = useAuth();
 
   const [email,     setEmail]     = useState('');
   const [password,  setPassword]  = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error,     setError]     = useState('');
-
-  // Redirect back to original destination after login
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -35,8 +38,8 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(email.trim(), password);
-      navigate(from, { replace: true });
+      const user = await login(email.trim(), password);
+      navigate(ROLE_HOME[user.role], { replace: true });
     } catch (err: unknown) {
       const apiErr = err as { message?: string };
       setError(apiErr?.message || 'Invalid email or password. Please try again.');

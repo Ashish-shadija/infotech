@@ -1,208 +1,139 @@
 # Mini ERP + CRM Operations Portal
 
-> A full-stack operations platform for wholesale and distribution companies — built as a 48-hour case-study project.
+A role-aware ERP/CRM portal for wholesale and distribution teams. It supports customer relationship management, product stock visibility, stock movement auditing, and sales challans with protected stock confirmation.
 
-## Tech Stack
+## Architecture
 
-| Layer      | Technology                                        |
-|------------|--------------------------------------------------|
-| Backend    | Node.js · TypeScript · Express.js · Prisma ORM  |
-| Database   | PostgreSQL                                        |
-| Frontend   | React · TypeScript · Vite                        |
-| Auth       | JWT (role-based: Admin, Sales, Warehouse, Accounts) |
-| Validation | Zod (backend)                                    |
+The React/Vite client talks to a Node.js/Express REST API. The API authenticates JWTs, applies role middleware at route level, validates input with Zod, and delegates domain logic to services and Prisma repositories backed by PostgreSQL.
 
-## Demo Credentials (Test Accounts)
-
-All accounts share the default demo password: **`demo1234`**
-
-| Role      | Email                  | Access Level Summary |
-|-----------|------------------------|----------------------|
-| **Admin**     | `admin@erp.local`     | Full access to all modules and system actions |
-| **Sales**     | `sales@erp.local`     | Full access to Customers & CRM + Sales Challans; Read-only on Products |
-| **Warehouse** | `warehouse@erp.local` | Full access to Products & Stock; Read-only on Customers; No access to Sales Challans |
-| **Accounts**  | `accounts@erp.local`  | Read-only access across all modules for auditing and reporting |
-
----
-
-## Project Structure
-
-```
-/
-├── backend/          # Express + TypeScript API
-│   ├── src/
-│   │   ├── controllers/    # Route handlers (thin layer)
-│   │   ├── services/       # Business logic
-│   │   ├── repositories/   # Data access (Prisma)
-│   │   ├── routes/         # Express routers
-│   │   ├── middleware/      # Auth, requireRole, error handling, etc.
-│   │   ├── validators/     # Zod schema validation
-│   │   ├── types/          # Shared TypeScript types
-│   │   ├── utils/          # Helpers (logger, response, AppError)
-│   │   ├── lib/            # Singletons (Prisma client)
-│   │   ├── app.ts          # Express app factory
-│   │   └── server.ts       # HTTP server entry point
-│   ├── prisma/
-│   │   ├── schema.prisma   # Prisma schema
-│   │   ├── migration.sql   # SQL migration script
-│   │   └── seed-pg.js      # Seed script for demo accounts & products
-│   ├── .env.example        # Environment variable template
-│   └── package.json
-│
-├── frontend/         # React + Vite SPA
-│   ├── src/
-│   │   ├── components/     # ProtectedRoute, etc.
-│   │   ├── pages/          # Login, Dashboard, Customers, Challans, Products
-│   │   ├── lib/            # API client, AuthContext, customerApi, challanApi, productApi
-│   │   ├── App.tsx         # Router setup & AppShell
-│   │   └── index.css       # Global design system
-│   ├── .env.example        # VITE_API_BASE_URL etc.
-│   └── package.json
-│
-└── README.md
+```text
+React + Vite UI
+      |
+Express routes -> auth / role middleware -> controllers -> services -> repositories
+                                                                    |
+                                                               Prisma + PostgreSQL
 ```
 
----
+## Tech stack
 
-## Business Logic & Design Decisions
+- Frontend: React, TypeScript, Vite, React Router, Axios
+- Backend: Node.js, TypeScript, Express, Zod, JWT, Prisma
+- Database: PostgreSQL
+- Tooling: Postman collection, environment-based configuration
 
-### Sales Challan Cancellation Policy (Cancel-After-Confirm Support)
+## Modules and access
 
-In our system design, **cancelling a Sales Challan is supported for both `DRAFT` and `CONFIRMED` states**:
+| Module | Admin | Sales | Warehouse | Accounts |
+| --- | --- | --- | --- | --- |
+| Customers and follow-ups | Full | Full | Read | Read |
+| Products and stock | Full | Read | Full | Read |
+| Stock movements | Read | Read | Read | Read |
+| Sales challans | Full | Full | No access | Read |
 
-1. **Cancelling a `DRAFT` Challan**:
-   - Status transitions to `CANCELLED`.
-   - Zero stock movements or inventory changes occur.
+## Local setup
 
-2. **Cancelling a `CONFIRMED` Challan**:
-   - Executed inside a single atomic database transaction (`prisma.$transaction`).
-   - Status transitions from `CONFIRMED` → `CANCELLED`.
-   - Creates offsetting `StockMovement` records (type `IN`, quantity equal to item quantity, reason `"Challan CH-YYYY-XXXXX cancelled"`).
-   - Atomically increments `Product.currentStock` for all items, fully restoring physical inventory balances.
+### 1. Prerequisites
 
----
-
-## API Documentation
-
-### Auth Module (`/api/v1/auth`)
-
-- `POST /api/v1/auth/login` — Sign in with email & password. Returns JWT token and user profile.
-- `GET /api/v1/auth/me` — Returns current authenticated user profile (`authenticate` required).
-
-### Customer CRM Module (`/api/v1/customers`)
-
-All customer endpoints require `authenticate`. Write operations require `ADMIN` or `SALES` role.
-
-- `POST /api/v1/customers` — Create customer with full field validation (mobile, GST, enums).
-- `GET /api/v1/customers` — List customers with pagination (`?page`, `?pageSize`) and filters (`?status`, `?customerType`, `?search`).
-- `GET /api/v1/customers/:id` — Get customer details including complete follow-up notes history.
-- `PUT /api/v1/customers/:id` — Update customer details.
-- `POST /api/v1/customers/:id/followups` — Add a follow-up note (creates `CustomerFollowUp` record).
-- `GET /api/v1/customers/:id/followups` — Get follow-up note history.
-
-### Sales Challan Module (`/api/v1/challans`)
-
-Require `authenticate`. Write operations require `ADMIN` or `SALES` role (`ACCOUNTS` read-only, `WAREHOUSE` forbidden `403`).
-
-- `POST /api/v1/challans` — Create draft challan (`DRAFT`). Snapshots product name, SKU, and unit price. Auto-generates `CH-{year}-{5-digit sequence}` sequence (resets yearly).
-- `GET /api/v1/challans` — List challans with pagination and filters (`?status`, `?customerId`, `?search`).
-- `GET /api/v1/challans/:id` — Get detail with immutable frozen snapshot item fields.
-- `PUT /api/v1/challans/:id` — Update draft challan (returns `409` if confirmed or cancelled).
-- `POST /api/v1/challans/:id/confirm` — **Atomic Transaction**: Re-checks live stock. Returns `400` with short stock details if insufficient. Decrements `currentStock`, logs `OUT` `StockMovement`, updates status to `CONFIRMED`.
-- `POST /api/v1/challans/:id/cancel` — Transition to `CANCELLED`. Reverses stock movements and restores `currentStock` if previously `CONFIRMED`.
-
----
-
-## API Conventions
-
-### Success (single object)
-```json
-{ "data": { ... } }
-```
-
-### Success (paginated list)
-```json
-{
-  "data": [ ... ],
-  "meta": { "page": 1, "pageSize": 20, "total": 142 }
-}
-```
-
-### Error
-```json
-{
-  "error": {
-    "message": "Human-readable message",
-    "code": "MACHINE_READABLE_CODE",
-    "fields": { "mobile": "Mobile must be a valid 10-digit Indian number" }
-  }
-}
-```
-
----
-
-## Getting Started
-
-### Prerequisites
 - Node.js 20+
-- PostgreSQL 14+ running locally (`localhost:5432`)
+- PostgreSQL 14+
 
-### Database & Seed Setup
-```bash
+### 2. Configure the backend
+
+```powershell
 cd backend
-cp .env.example .env
-# Set DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/erp_crm_db"
+Copy-Item .env.example .env
+```
 
-# Create DB & execute migration SQL:
-$env:PGPASSWORD='YOUR_PASSWORD'; psql -U postgres -h localhost -d erp_crm_db -f prisma/migration.sql
+Set `DATABASE_URL`, `JWT_SECRET`, and `CORS_ORIGIN` in `backend/.env`. Do not commit this file.
 
-# Generate Prisma Client & seed demo accounts/products:
+Create the PostgreSQL database, then apply the provided schema and seed the demo users:
+
+```powershell
+psql -U postgres -h localhost -d erp_crm_db -f prisma/migration.sql
 npx prisma generate
-node prisma/seed-pg.js
+npx ts-node prisma/seed.ts
 ```
 
-### Backend API
-```bash
+### 3. Configure and run the frontend
+
+```powershell
+cd ../frontend
+Copy-Item .env.example .env
+# Set VITE_API_BASE_URL=http://127.0.0.1:3000
+npm run dev
+```
+
+In a second terminal:
+
+```powershell
 cd backend
-npm run dev                 # Server running on http://localhost:3000
+npm run dev
 ```
 
-### Frontend Web App
-```bash
-cd frontend
-npm run dev                 # App running on http://localhost:5173
-```
+- Frontend: `http://127.0.0.1:5173`
+- API health: `http://127.0.0.1:3000/health`
 
----
+## API conventions
 
-## Project Status
+- Single success: `{ "data": { ... } }`
+- List success: `{ "data": [ ... ], "meta": { "page", "pageSize", "total" } }`
+- Error: `{ "error": { "message", "code" } }`
 
-| Task | Description | Status |
-|------|-------------|--------|
-| **Task 1** | Project scaffold: monorepo, backend layers, frontend pages, Prisma setup | ✅ Complete |
-| **Task 3** | Auth system: JWT login, `/auth/me`, `authenticate` & `requireRole` middleware | ✅ Complete |
-| **Task 4** | Customer CRM module: CRUD + search/filters, follow-up history, React pages | ✅ Complete |
-| **Task 6** | Sales Challan module: Stock validation, snapshots, atomic confirm, React pages | ✅ Complete |
-| Task 7 | Purchase Orders module | ⏳ Pending |
-| Task 8 | Invoices & Payments module | ⏳ Pending |
-| Task 9 | Reports & Dashboard metrics | ⏳ Pending |
+All list routes support `page` and `pageSize`; customer, product, and challan lists also support their documented filters. Authorization failures return `401` or `403`; validation returns `400`; missing records return `404`; conflict operations return `409`.
 
----
+## Postman
 
-## Environment Variables
+Import both files into Postman:
 
-### Backend (`/backend/.env`)
-```env
-PORT=3000
-NODE_ENV=development
-DATABASE_URL="postgresql://postgres:ashish123@localhost:5432/erp_crm_db"
-JWT_SECRET="erp-crm-super-secret-jwt-key-change-in-production"
-JWT_EXPIRES_IN="8h"
-CORS_ORIGIN="http://localhost:5173"
-```
+- [Collection](docs/Mini-ERP-CRM.postman_collection.json)
+- [Environment](docs/Mini-ERP-CRM.postman_environment.json)
 
-### Frontend (`/frontend/.env`)
-```env
-VITE_API_BASE_URL=http://localhost:3000
-VITE_APP_NAME="Mini ERP + CRM Portal"
-```
+Run **Authentication → Login (Admin)** first; its test script stores the JWT in the environment token. Set `customerId` and `productId` from an existing record before running the challan creation request.
+
+## Deployment (reproducible steps)
+
+The repository is prepared for deployment but no public host has been configured from this workspace; a live URL cannot be truthfully listed until a project owner connects a Supabase/Neon and Render/Railway/Vercel/Netlify account.
+
+1. Create a PostgreSQL database on Supabase or Neon, then copy its connection string.
+2. Set `DATABASE_URL` locally to that string, run `prisma/migration.sql`, `npx prisma generate`, and `npx ts-node prisma/seed.ts` against it.
+3. Create a Render or Railway Node service from `backend` with build command `npm ci && npm run build` and start command `npm start`.
+4. In the backend host dashboard set `DATABASE_URL`, `JWT_SECRET`, `PORT`, `NODE_ENV=production`, and `CORS_ORIGIN=<frontend-origin>`. Never place credentials in Git.
+5. Create a Vercel or Netlify site from `frontend`; set build command `npm ci && npm run build`, publish directory `dist`, and `VITE_API_BASE_URL=<backend-url>`.
+6. Update the backend `CORS_ORIGIN` with the final frontend URL and redeploy the backend.
+7. Smoke-test `/health`, login with all four users, create a customer, create or update a product, then create and confirm a challan.
+
+## Live URLs
+
+- Frontend: not deployed yet
+- Backend health check: not deployed yet
+
+## Demo credentials
+
+All accounts use password `demo1234`.
+
+| Role | Email |
+| --- | --- |
+| Admin | `admin@erp.local` |
+| Sales | `sales@erp.local` |
+| Warehouse | `warehouse@erp.local` |
+| Accounts | `accounts@erp.local` |
+
+## Fixes during polish pass
+
+- Standardized follow-up history as a paginated `{ data, meta }` list response.
+- Added `GET /api/v1/stock-movements` with pagination, movement/product filters, user metadata, and JWT protection.
+- Verified route middleware returns the standard error envelope for authentication, authorization, validation, not-found, and unhandled errors.
+- Added importable Postman collection and environment files for the complete public API surface.
+
+## Known limitations
+
+- Product creation and manual stock adjustment UI/API are not implemented; seeded products and challan-driven movements demonstrate the current inventory flow.
+- Invoices, payments, purchase orders, reporting, and user administration are UI placeholders.
+- Automated API tests, Docker, CI, and public deployment are not yet included.
+- The dashboard uses representative operational data rather than live aggregated analytics.
+
+## Assumptions
+
+- Currency values are INR.
+- A confirmed challan is the only stock-out operation currently exposed.
+- Accounts users are read-only; admin users have full access.
