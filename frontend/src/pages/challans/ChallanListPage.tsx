@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listChallans, type SalesChallan, type ChallanStatus } from '../../lib/challanApi';
+import { useAuth } from '../../lib/AuthContext';
 import './ChallanListPage.css';
 
 const PAGE_SIZE = 15;
@@ -17,6 +18,8 @@ function statusBadgeClass(s: ChallanStatus) {
 
 export default function ChallanListPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canCreate = user?.role === 'ADMIN' || user?.role === 'SALES';
 
   const [challans,     setChallans]     = useState<SalesChallan[]>([]);
   const [total,        setTotal]        = useState(0);
@@ -77,13 +80,13 @@ export default function ChallanListPage() {
             {loading ? 'Loading…' : `${total} challan${total !== 1 ? 's' : ''} total`}
           </div>
         </div>
-        <button
+        {canCreate && <button
           id="new-challan-btn"
           className="btn btn-primary"
           onClick={() => navigate('/challans/new')}
         >
           + Create New Challan
-        </button>
+        </button>}
       </div>
 
       {/* ── Toolbar ─────────────────────────────────────────────────── */}

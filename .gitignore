@@ -40,3 +40,4 @@ backend/prisma/dev.db-journal
 
 # Testing
 coverage/
+*.tsbuildinfo

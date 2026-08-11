@@ -1,7 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
 import { productService } from '../services/product.service';
-import { listProductsSchema, updateProductPriceSchema } from '../validators/product.validator';
+import { createProductSchema, listProductsSchema, updateProductPriceSchema } from '../validators/product.validator';
 import { sendSuccess, sendPaginated } from '../utils/response';
+
+// POST /api/v1/products
+export const createProduct = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const data = createProductSchema.parse(req.body);
+    const product = await productService.createProduct(data);
+    sendSuccess(res, product, 201);
+  } catch (err) {
+    next(err);
+  }
+};
 
 // GET /api/v1/products
 export const listProducts = async (req: Request, res: Response, next: NextFunction): Promise<void> => {

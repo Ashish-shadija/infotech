@@ -127,7 +127,7 @@ All accounts use password `demo1234`.
 
 ## Known limitations
 
-- Product creation and manual stock adjustment UI/API are not implemented; seeded products and challan-driven movements demonstrate the current inventory flow.
+- Product creation is available through the protected API; the product-management UI currently supports viewing and editing existing products only. Manual stock adjustments are not yet exposed; challan-driven movements demonstrate the current inventory flow.
 - Invoices, payments, purchase orders, reporting, and user administration are UI placeholders.
 - Automated API tests, Docker, CI, and public deployment are not yet included.
 - The dashboard uses representative operational data rather than live aggregated analytics.

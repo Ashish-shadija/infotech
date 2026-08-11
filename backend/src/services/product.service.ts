@@ -1,8 +1,12 @@
 import { productRepository } from '../repositories/product.repository';
-import { ListProductsInput } from '../validators/product.validator';
+import { CreateProductInput, ListProductsInput } from '../validators/product.validator';
 import { AppError } from '../utils/AppError';
 
 export const productService = {
+  async createProduct(data: CreateProductInput) {
+    return productRepository.create(data);
+  },
+
   async listProducts(params: ListProductsInput) {
     return productRepository.findMany(params);
   },

@@ -34,7 +34,7 @@ function App() {
           <Route
             path="/customers"
             element={
-              <ProtectedRoute roles={['ADMIN', 'SALES']}>
+              <ProtectedRoute>
                 <AppShell>
                   <CustomersPage />
                 </AppShell>
@@ -44,7 +44,7 @@ function App() {
           <Route
             path="/customers/:id"
             element={
-              <ProtectedRoute roles={['ADMIN', 'SALES']}>
+              <ProtectedRoute>
                 <AppShell>
                   <CustomerDetailPage />
                 </AppShell>
@@ -56,7 +56,7 @@ function App() {
           <Route
             path="/challans"
             element={
-              <ProtectedRoute roles={['ADMIN', 'SALES']}>
+              <ProtectedRoute roles={['ADMIN', 'SALES', 'ACCOUNTS']}>
                 <AppShell>
                   <ChallanListPage />
                 </AppShell>
@@ -76,7 +76,7 @@ function App() {
           <Route
             path="/challans/:id"
             element={
-              <ProtectedRoute roles={['ADMIN', 'SALES']}>
+              <ProtectedRoute roles={['ADMIN', 'SALES', 'ACCOUNTS']}>
                 <AppShell>
                   <ChallanDetailPage />
                 </AppShell>
@@ -88,7 +88,7 @@ function App() {
           <Route
             path="/products"
             element={
-              <ProtectedRoute roles={['ADMIN', 'WAREHOUSE']}>
+              <ProtectedRoute>
                 <AppShell>
                   <ProductsPage />
                 </AppShell>
@@ -168,10 +168,10 @@ const NAV_ITEMS = [
 
 const NAVIGATION_ACCESS: Record<string, UserRole[]> = {
   '/dashboard': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
-  '/customers': ['ADMIN', 'SALES'],
-  '/challans': ['ADMIN', 'SALES'],
+  '/customers': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
+  '/challans': ['ADMIN', 'SALES', 'ACCOUNTS'],
   '/leads': ['ADMIN', 'SALES'],
-  '/products': ['ADMIN', 'WAREHOUSE'],
+  '/products': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
   '/inventory': ['ADMIN', 'WAREHOUSE'],
   '/purchase-orders': ['ADMIN', 'WAREHOUSE'],
   '/invoices': ['ADMIN', 'ACCOUNTS'],

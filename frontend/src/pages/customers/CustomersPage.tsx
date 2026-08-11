@@ -7,6 +7,7 @@ import {
   type CustomerType,
 } from '../../lib/customerApi';
 import CustomerFormModal from './CustomerFormModal';
+import { useAuth } from '../../lib/AuthContext';
 import './CustomersPage.css';
 
 const PAGE_SIZE = 15;
@@ -28,6 +29,8 @@ function typeBadgeClass(t: CustomerType) {
 
 export default function CustomersPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canEdit = user?.role === 'ADMIN' || user?.role === 'SALES';
 
   const [customers,   setCustomers]   = useState<Customer[]>([]);
   const [total,       setTotal]       = useState(0);
@@ -111,13 +114,13 @@ export default function CustomersPage() {
             {loading ? 'Loading…' : `${total} customer${total !== 1 ? 's' : ''} total`}
           </div>
         </div>
-        <button
+        {canEdit && <button
           id="add-customer-btn"
           className="btn btn-primary"
           onClick={() => { setEditCustomer(null); setShowModal(true); }}
         >
           + Add Customer
-        </button>
+        </button>}
       </div>
 
       {/* ── Toolbar ─────────────────────────────────────────────────── */}

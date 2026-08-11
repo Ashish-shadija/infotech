@@ -1,8 +1,12 @@
 import { prisma } from '../lib/prisma';
-import { ListProductsInput } from '../validators/product.validator';
+import { CreateProductInput, ListProductsInput } from '../validators/product.validator';
 import { Prisma } from '@prisma/client';
 
 export const productRepository = {
+  async create(data: CreateProductInput) {
+    return prisma.product.create({ data });
+  },
+
   async findMany(params: ListProductsInput) {
     const { page, pageSize, search } = params;
     const skip = (page - 1) * pageSize;

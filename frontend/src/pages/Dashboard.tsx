@@ -89,10 +89,10 @@ const NAV_ITEMS = [
 
 const NAVIGATION_ACCESS: Record<string, UserRole[]> = {
   '/dashboard': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
-  '/customers': ['ADMIN', 'SALES'],
+  '/customers': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
   '/orders': ['ADMIN', 'SALES'],
   '/leads': ['ADMIN', 'SALES'],
-  '/products': ['ADMIN', 'WAREHOUSE'],
+  '/products': ['ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'],
   '/inventory': ['ADMIN', 'WAREHOUSE'],
   '/purchase-orders': ['ADMIN', 'WAREHOUSE'],
   '/invoices': ['ADMIN', 'ACCOUNTS'],
