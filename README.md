@@ -19,8 +19,8 @@ All accounts share the default demo password: **`demo1234`**
 | Role      | Email                  | Access Level Summary |
 |-----------|------------------------|----------------------|
 | **Admin**     | `admin@erp.local`     | Full access to all modules and system actions |
-| **Sales**     | `sales@erp.local`     | Full access to Customers & CRM + Sales Orders; Read-only on Products |
-| **Warehouse** | `warehouse@erp.local` | Full access to Products & Stock; Read-only on Customers; No access to Sales Orders |
+| **Sales**     | `sales@erp.local`     | Full access to Customers & CRM + Sales Challans; Read-only on Products |
+| **Warehouse** | `warehouse@erp.local` | Full access to Products & Stock; Read-only on Customers; No access to Sales Challans |
 | **Accounts**  | `accounts@erp.local`  | Read-only access across all modules for auditing and reporting |
 
 ---
@@ -43,17 +43,17 @@ All accounts share the default demo password: **`demo1234`**
 │   │   ├── app.ts          # Express app factory
 │   │   └── server.ts       # HTTP server entry point
 │   ├── prisma/
-│   │   ├── schema.prisma   # Prisma schema (User, Customer, CustomerFollowUp)
+│   │   ├── schema.prisma   # Prisma schema
 │   │   ├── migration.sql   # SQL migration script
-│   │   └── seed-pg.js      # Seed script for demo accounts
+│   │   └── seed-pg.js      # Seed script for demo accounts & products
 │   ├── .env.example        # Environment variable template
 │   └── package.json
 │
 ├── frontend/         # React + Vite SPA
 │   ├── src/
 │   │   ├── components/     # ProtectedRoute, etc.
-│   │   ├── pages/          # Login, Dashboard, Customers, CustomerDetail
-│   │   ├── lib/            # API client, AuthContext, customerApi
+│   │   ├── pages/          # Login, Dashboard, Customers, Challans, Products
+│   │   ├── lib/            # API client, AuthContext, customerApi, challanApi, productApi
 │   │   ├── App.tsx         # Router setup & AppShell
 │   │   └── index.css       # Global design system
 │   ├── .env.example        # VITE_API_BASE_URL etc.
@@ -61,6 +61,24 @@ All accounts share the default demo password: **`demo1234`**
 │
 └── README.md
 ```
+
+---
+
+## Business Logic & Design Decisions
+
+### Sales Challan Cancellation Policy (Cancel-After-Confirm Support)
+
+In our system design, **cancelling a Sales Challan is supported for both `DRAFT` and `CONFIRMED` states**:
+
+1. **Cancelling a `DRAFT` Challan**:
+   - Status transitions to `CANCELLED`.
+   - Zero stock movements or inventory changes occur.
+
+2. **Cancelling a `CONFIRMED` Challan**:
+   - Executed inside a single atomic database transaction (`prisma.$transaction`).
+   - Status transitions from `CONFIRMED` → `CANCELLED`.
+   - Creates offsetting `StockMovement` records (type `IN`, quantity equal to item quantity, reason `"Challan CH-YYYY-XXXXX cancelled"`).
+   - Atomically increments `Product.currentStock` for all items, fully restoring physical inventory balances.
 
 ---
 
@@ -76,11 +94,22 @@ All accounts share the default demo password: **`demo1234`**
 All customer endpoints require `authenticate`. Write operations require `ADMIN` or `SALES` role.
 
 - `POST /api/v1/customers` — Create customer with full field validation (mobile, GST, enums).
-- `GET /api/v1/customers` — List customers with pagination (`?page`, `?pageSize`) and filters (`?status`, `?customerType`, `?search` on name/mobile/businessName).
+- `GET /api/v1/customers` — List customers with pagination (`?page`, `?pageSize`) and filters (`?status`, `?customerType`, `?search`).
 - `GET /api/v1/customers/:id` — Get customer details including complete follow-up notes history.
 - `PUT /api/v1/customers/:id` — Update customer details.
-- `POST /api/v1/customers/:id/followups` — Add a follow-up note (creates `CustomerFollowUp` record and optionally updates `customer.followUpDate`).
+- `POST /api/v1/customers/:id/followups` — Add a follow-up note (creates `CustomerFollowUp` record).
 - `GET /api/v1/customers/:id/followups` — Get follow-up note history.
+
+### Sales Challan Module (`/api/v1/challans`)
+
+Require `authenticate`. Write operations require `ADMIN` or `SALES` role (`ACCOUNTS` read-only, `WAREHOUSE` forbidden `403`).
+
+- `POST /api/v1/challans` — Create draft challan (`DRAFT`). Snapshots product name, SKU, and unit price. Auto-generates `CH-{year}-{5-digit sequence}` sequence (resets yearly).
+- `GET /api/v1/challans` — List challans with pagination and filters (`?status`, `?customerId`, `?search`).
+- `GET /api/v1/challans/:id` — Get detail with immutable frozen snapshot item fields.
+- `PUT /api/v1/challans/:id` — Update draft challan (returns `409` if confirmed or cancelled).
+- `POST /api/v1/challans/:id/confirm` — **Atomic Transaction**: Re-checks live stock. Returns `400` with short stock details if insufficient. Decrements `currentStock`, logs `OUT` `StockMovement`, updates status to `CONFIRMED`.
+- `POST /api/v1/challans/:id/cancel` — Transition to `CANCELLED`. Reverses stock movements and restores `currentStock` if previously `CONFIRMED`.
 
 ---
 
@@ -127,7 +156,7 @@ cp .env.example .env
 # Create DB & execute migration SQL:
 $env:PGPASSWORD='YOUR_PASSWORD'; psql -U postgres -h localhost -d erp_crm_db -f prisma/migration.sql
 
-# Generate Prisma Client & seed demo users:
+# Generate Prisma Client & seed demo accounts/products:
 npx prisma generate
 node prisma/seed-pg.js
 ```
@@ -153,8 +182,7 @@ npm run dev                 # App running on http://localhost:5173
 | **Task 1** | Project scaffold: monorepo, backend layers, frontend pages, Prisma setup | ✅ Complete |
 | **Task 3** | Auth system: JWT login, `/auth/me`, `authenticate` & `requireRole` middleware | ✅ Complete |
 | **Task 4** | Customer CRM module: CRUD + search/filters, follow-up history, React pages | ✅ Complete |
-| Task 5 | Products & Inventory module | ⏳ Pending |
-| Task 6 | Orders module | ⏳ Pending |
+| **Task 6** | Sales Challan module: Stock validation, snapshots, atomic confirm, React pages | ✅ Complete |
 | Task 7 | Purchase Orders module | ⏳ Pending |
 | Task 8 | Invoices & Payments module | ⏳ Pending |
 | Task 9 | Reports & Dashboard metrics | ⏳ Pending |

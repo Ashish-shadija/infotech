@@ -33,6 +33,18 @@ enum CustomerStatus {
   BLOCKED
 }
 
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum ChallanStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
 // ── Models ────────────────────────────────────────────────────────────────────
 
 model User {
@@ -48,6 +60,8 @@ model User {
   // Relations
   assignedCustomers Customer[]         @relation("AssignedTo")
   followUps         CustomerFollowUp[]
+  stockMovements    StockMovement[]
+  challansCreated   SalesChallan[]     @relation("CreatedBy")
 
   @@map("users")
 }
@@ -78,6 +92,7 @@ model Customer {
   assignedTo   User?          @relation("AssignedTo", fields: [assignedToId], references: [id])
 
   followUps    CustomerFollowUp[]
+  challans     SalesChallan[]
 
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
@@ -97,4 +112,79 @@ model CustomerFollowUp {
   user         User      @relation(fields: [userId], references: [id])
 
   @@map("customer_follow_ups")
+}
+
+model Product {
+  id           String    @id @default(cuid())
+  name         String
+  sku          String    @unique
+  unitPrice    Decimal   @db.Decimal(12, 2)
+  currentStock Int       @default(0)
+  minStock     Int       @default(0)
+  unit         String    @default("PCS")
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  stockMovements    StockMovement[]
+  salesChallanItems SalesChallanItem[]
+
+  @@map("products")
+}
+
+model StockMovement {
+  id        String       @id @default(cuid())
+  productId String
+  type      MovementType
+  quantity  Int
+  reason    String
+  userId    String?
+  createdAt DateTime     @default(now())
+
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User?        @relation(fields: [userId], references: [id])
+
+  @@map("stock_movements")
+}
+
+model SalesChallan {
+  id            String        @id @default(cuid())
+  challanNumber String        @unique
+  customerId    String
+  status        ChallanStatus @default(DRAFT)
+  totalQuantity Int           @default(0)
+  totalAmount   Decimal       @default(0) @db.Decimal(12, 2)
+  notes         String?
+  createdById   String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  customer      Customer           @relation(fields: [customerId], references: [id])
+  createdBy     User               @relation("CreatedBy", fields: [createdById], references: [id])
+  items         SalesChallanItem[]
+
+  @@map("sales_challans")
+}
+
+model SalesChallanItem {
+  id                  String       @id @default(cuid())
+  challanId           String
+  productId           String
+  quantity            Int
+  productNameSnapshot String
+  productSkuSnapshot  String
+  unitPriceSnapshot   Decimal      @db.Decimal(12, 2)
+  subtotal            Decimal      @db.Decimal(12, 2)
+
+  challan             SalesChallan @relation(fields: [challanId], references: [id], onDelete: Cascade)
+  product             Product      @relation(fields: [productId], references: [id])
+
+  @@map("sales_challan_items")
+}
+
+model ChallanSequence {
+  year         Int @id
+  lastSequence Int @default(0)
+
+  @@map("challan_sequences")
 }

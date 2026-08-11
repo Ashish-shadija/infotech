@@ -1,0 +1,19 @@
+/* ── Challan List Page ────────────────────────────────────────────────────── */
+
+.challans-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+}
+
+.challan-number-cell {
+  font-weight: 700;
+  color: var(--color-primary);
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.badge-draft     { background: #fef3c7; color: #92400e; }
+.badge-confirmed { background: #d1fae5; color: #065f46; }
+.badge-cancelled { background: #fee2e2; color: #991b1b; }

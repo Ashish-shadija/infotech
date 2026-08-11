@@ -5,8 +5,11 @@ import LoginPage from './pages/Login';
 import DashboardPage from './pages/Dashboard';
 import CustomersPage from './pages/customers/CustomersPage';
 import CustomerDetailPage from './pages/customers/CustomerDetailPage';
+import ChallanListPage from './pages/challans/ChallanListPage';
+import NewChallanPage from './pages/challans/NewChallanPage';
+import ChallanDetailPage from './pages/challans/ChallanDetailPage';
+import ProductsPage from './pages/products/ProductsPage';
 import './pages/Dashboard.css'; // shared sidebar/layout styles
-
 
 function App() {
   return (
@@ -27,7 +30,7 @@ function App() {
             }
           />
 
-          {/* ── Protected: Customers (ADMIN + SALES full, others read) ─ */}
+          {/* ── Protected: Customers ────────────────────────────────── */}
           <Route
             path="/customers"
             element={
@@ -49,8 +52,52 @@ function App() {
             }
           />
 
+          {/* ── Protected: Sales Challans (ADMIN/SALES/ACCOUNTS, WAREHOUSE 403) ── */}
+          <Route
+            path="/challans"
+            element={
+              <ProtectedRoute roles={['ADMIN', 'SALES', 'ACCOUNTS']}>
+                <AppShell>
+                  <ChallanListPage />
+                </AppShell>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/challans/new"
+            element={
+              <ProtectedRoute roles={['ADMIN', 'SALES']}>
+                <AppShell>
+                  <NewChallanPage />
+                </AppShell>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/challans/:id"
+            element={
+              <ProtectedRoute roles={['ADMIN', 'SALES', 'ACCOUNTS']}>
+                <AppShell>
+                  <ChallanDetailPage />
+                </AppShell>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* ── Protected: Products ─────────────────────────────────── */}
+          <Route
+            path="/products"
+            element={
+              <ProtectedRoute>
+                <AppShell>
+                  <ProductsPage />
+                </AppShell>
+              </ProtectedRoute>
+            }
+          />
+
           {/* ── Stubs for future routes ──────────────────────────────── */}
-          {['/orders','/leads','/products','/inventory','/purchase-orders','/invoices','/payments','/reports','/settings','/users'].map((path) => (
+          {['/orders','/leads','/inventory','/purchase-orders','/invoices','/payments','/reports','/settings','/users'].map((path) => (
             <Route
               key={path}
               path={path}
@@ -73,8 +120,6 @@ function App() {
 }
 
 // ── App Shell (sidebar layout for inner pages) ────────────────────────────────
-// The Dashboard has its own built-in sidebar. For other pages, we reuse the
-// same sidebar structure. This keeps things DRY.
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useAuth } from './lib/AuthContext';
 
@@ -83,17 +128,17 @@ const NAV_ITEMS = [
   {
     section: 'SALES & CRM',
     items: [
-      { icon: '👥', label: 'Customers',  to: '/customers' },
-      { icon: '📋', label: 'Orders',     to: '/orders',  badge: '' },
-      { icon: '🤝', label: 'Leads',      to: '/leads' },
+      { icon: '👥', label: 'Customers',      to: '/customers' },
+      { icon: '📋', label: 'Sales Challans', to: '/challans' },
+      { icon: '🤝', label: 'Leads',          to: '/leads' },
     ],
   },
   {
     section: 'WAREHOUSE',
     items: [
-      { icon: '📦', label: 'Products',        to: '/products' },
-      { icon: '🏭', label: 'Inventory',       to: '/inventory' },
-      { icon: '🚚', label: 'Purchase Orders', to: '/purchase-orders' },
+      { icon: '📦', label: 'Products & Stock', to: '/products' },
+      { icon: '🏭', label: 'Inventory',        to: '/inventory' },
+      { icon: '🚚', label: 'Purchase Orders',  to: '/purchase-orders' },
     ],
   },
   {
