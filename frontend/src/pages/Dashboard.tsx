@@ -29,28 +29,15 @@ interface Activity {
 
 // ── Placeholder Data ──────────────────────────────────────────────────────────
 const STATS: StatCard[] = [
-  { label: 'Total Revenue', value: '₹24.6L', badge: '+12.4%', badgeClass: 'badge-success', icon: '💰' },
-  { label: 'Active Orders', value: '142', badge: '8 pending', badgeClass: 'badge-warning', icon: '📦' },
-  { label: 'Customers', value: '1,284', badge: '+3 today', badgeClass: 'badge-info', icon: '👥' },
-  { label: 'Low Stock Items', value: '18', badge: 'Action needed', badgeClass: 'badge-danger', icon: '⚠️' },
+  { label: 'Total Revenue', value: '0', badge: 'No data yet', badgeClass: 'badge-neutral', icon: '•' },
+  { label: 'Active Orders', value: '0', badge: 'No data yet', badgeClass: 'badge-neutral', icon: '•' },
+  { label: 'Customers', value: '0', badge: 'No data yet', badgeClass: 'badge-neutral', icon: '•' },
+  { label: 'Low Stock Items', value: '0', badge: 'No alerts', badgeClass: 'badge-neutral', icon: '•' },
 ];
 
-const RECENT_ORDERS: Order[] = [
-  { id: '#ORD-1042', customer: 'Sharma Traders', amount: '₹84,200', status: 'Delivered', statusClass: 'badge-success', date: 'Today, 10:24 AM' },
-  { id: '#ORD-1041', customer: 'Global Supplies Co.', amount: '₹1,20,500', status: 'In Transit', statusClass: 'badge-info', date: 'Today, 08:10 AM' },
-  { id: '#ORD-1040', customer: 'Metro Distributors', amount: '₹45,000', status: 'Pending', statusClass: 'badge-warning', date: 'Yesterday, 5:30 PM' },
-  { id: '#ORD-1039', customer: 'Sunrise Wholesale', amount: '₹2,34,800', status: 'Processing', statusClass: 'badge-neutral', date: 'Yesterday, 2:15 PM' },
-  { id: '#ORD-1038', customer: 'City Mart Ltd.', amount: '₹18,600', status: 'Cancelled', statusClass: 'badge-danger', date: 'Aug 10, 11:00 AM' },
-];
+const RECENT_ORDERS: Order[] = [];
 
-const ACTIVITIES: Activity[] = [
-  { text: 'New order #ORD-1042 placed by Sharma Traders', time: '10 min ago', color: '#4f46e5' },
-  { text: 'Invoice INV-892 approved by Accounts', time: '34 min ago', color: '#10b981' },
-  { text: 'Stock alert: SKU-2291 below reorder level', time: '1 hr ago', color: '#ef4444' },
-  { text: 'Customer "Metro Distributors" credit limit updated', time: '2 hrs ago', color: '#f59e0b' },
-  { text: 'Purchase order PO-312 sent to vendor', time: '3 hrs ago', color: '#4f46e5' },
-  { text: 'Delivery confirmed: #ORD-1036', time: '4 hrs ago', color: '#10b981' },
-];
+const ACTIVITIES: Activity[] = [];
 
 const NAV_ITEMS = [
   { section: 'OVERVIEW', items: [{ icon: '📊', label: 'Dashboard', to: '/dashboard' }] },
